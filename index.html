@@ -138,6 +138,9 @@ const CASES = {
   24:{type:"GROS CADEAU",titre:"Le premier arrivé gagne une réduction sur son abonnement",detail:"Montre cet écran à l'accueil. Joyeux Noël !"}
 };
 const DEMO = true; // passer à false quand les cadeaux sont confirmés
+// ESSAI : avant le 1er décembre, la page ouvre une case de test (cadeau fictif). Mettre à false pour fermer jusqu'au 1er.
+const ESSAI_AVANT_1ER = true;
+CASES[0] = {type:"ESSAI",titre:"Cadeau fictif (test)",detail:"Ceci est un essai : aucun cadeau réel. Le calendrier ouvre le 1er décembre."};
 /* ================================== */
 
 const $ = id => document.getElementById(id);
@@ -153,18 +156,20 @@ let {j,m,a} = jourParis();
 const forced = DEMO ? parseInt(new URLSearchParams(location.search).get('jour')) : NaN;
 let jour = (m===12 && j<=24) ? j : null;
 if (forced>=1 && forced<=24) jour = forced;
+const avant1er = !(m===12) && !(m===1);
+if (!jour && ESSAI_AVANT_1ER && avant1er) jour = 0;
 
 const cle = n => 'avent2026_case_'+n;
 function lire(n){ try{ return JSON.parse(localStorage.getItem(cle(n))) }catch(e){ return null } }
 function garder(n,v){ try{ localStorage.setItem(cle(n),JSON.stringify(v)) }catch(e){} }
 
-if (!jour){
+if (jour === null){
   $('formu').hidden = true; $('hors').hidden = false;
   $('horsTxt').textContent = (m===12 && j>24) || (m===1)
     ? "Le calendrier est terminé. Merci et à très vite au club !"
     : "Le calendrier ouvre le 1er décembre. Reviens ce jour-là pour ouvrir la case n°1 !";
 } else {
-  $('num').textContent = jour;
+  $('num').textContent = jour === 0 ? 'TEST' : jour;
   const deja = lire(jour);
   if (deja) reveler(deja.prenom, false);
 }
@@ -195,18 +200,18 @@ async function envoyer(v){
   const d = new URLSearchParams();
   d.append(GOOGLE_FORM.prenom, v.prenom); d.append(GOOGLE_FORM.nom, v.nom);
   d.append(GOOGLE_FORM.tel, v.tel); d.append(GOOGLE_FORM.email, v.email);
-  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, 'Case '+jour);
+  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour);
   try { await fetch(GOOGLE_FORM.url, {method:'POST', mode:'no-cors', body:d}); } catch(e){}
 }
 
 function reveler(prenom, anim){
   const c = CASES[jour];
   $('formu').hidden = true; $('revel').style.display = 'block'; window.scrollTo(0,0);
-  $('rNum').textContent = jour; $('rType').textContent = c.type;
+  $('rNum').textContent = jour === 0 ? '?' : jour; $('rType').textContent = c.type;
   $('rCadeau').textContent = c.titre; $('rDetail').textContent = c.detail;
   const t = $('ticket'); t.textContent = '';
   const b = document.createElement('b'); b.textContent = prenom; t.append(b, document.createElement('br'),
-    document.createTextNode('Case n°'+jour+' · '+String(jour).padStart(2,'0')+'/12/2026'), document.createElement('br'),
+    document.createTextNode(jour === 0 ? 'Case de test · essai' : 'Case n°'+jour+' · '+String(jour).padStart(2,'0')+'/12/2026'), document.createElement('br'),
     document.createTextNode('Valable aujourd’hui, à montrer à l’accueil'));
   setTimeout(()=>{ $('zone').classList.add('ouverte'); if(anim) confettis(); }, anim ? 500 : 0);
 }
