@@ -200,7 +200,7 @@ async function envoyer(v){
   const d = new URLSearchParams();
   d.append(GOOGLE_FORM.prenom, v.prenom); d.append(GOOGLE_FORM.nom, v.nom);
   d.append(GOOGLE_FORM.tel, v.tel); d.append(GOOGLE_FORM.email, v.email);
-  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour);
+  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour+(/CADEAU/.test((CASES[jour]||{}).type||'') ? ' · '+CASES[jour].titre : ''));
   try { await fetch(GOOGLE_FORM.url, {method:'POST', mode:'no-cors', body:d}); } catch(e){}
 }
 
