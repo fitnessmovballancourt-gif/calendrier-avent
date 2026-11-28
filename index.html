@@ -120,7 +120,7 @@ const CASES = {
   6:{type:"SONDAGE",titre:"Ton cours préféré ?",detail:"Réponds en story sur @fitnessmovaqua_ballancourt."},
   7:{type:"CADEAU",titre:"1 séance fitness offerte",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   8:{type:"COULISSES",titre:"Une journée au club",detail:"Va voir notre story du jour sur Instagram."},
-  9:{type:"CADEAU",titre:"Réduction nutrition",detail:"Sur des produits de l'espace nutrition, aujourd'hui seulement."},
+  9:{type:"CADEAU",titre:"Réduction boutique",detail:"Sur [produit à confirmer], aujourd'hui seulement.",adh:{Oui:{titre:"-30 % à la boutique",detail:"Pour toi, adhérent : sur [produit à confirmer], aujourd'hui seulement. Montre cet écran à l'accueil."},Non:{titre:"-20 % à la boutique",detail:"Sur [produit à confirmer], aujourd'hui seulement. Montre cet écran à l'accueil."}}},
   10:{type:"CADEAU",titre:"1 cours co offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   11:{type:"QUIZ",titre:"Vrai ou faux ?",detail:"Le quiz du jour t'attend en story sur Instagram."},
   12:{type:"CADEAU",titre:"Shaker offert",detail:"À récupérer à l'accueil, dans la limite des stocks."},
@@ -130,7 +130,7 @@ const CASES = {
   16:{type:"CADEAU",titre:"1 cours Combat offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   17:{type:"CADEAU",titre:"Ramène 1 ami pendant 1 semaine",detail:"Il s'entraîne avec toi, c'est offert."},
   18:{type:"CADEAU",titre:"1 cours RPM offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
-  19:{type:"CADEAU",titre:"Réduction nutrition",detail:"Sur des produits de l'espace nutrition, aujourd'hui seulement."},
+  19:{type:"CADEAU",titre:"Réduction boutique",detail:"Sur [produit à confirmer], aujourd'hui seulement.",adh:{Oui:{titre:"-30 % à la boutique",detail:"Pour toi, adhérent : sur [produit à confirmer], aujourd'hui seulement. Montre cet écran à l'accueil."},Non:{titre:"-20 % à la boutique",detail:"Sur [produit à confirmer], aujourd'hui seulement. Montre cet écran à l'accueil."}}},
   20:{type:"INFO",titre:"Horaires des fêtes",detail:"Retrouve les horaires du club en story."},
   21:{type:"CADEAU",titre:"1 cours au choix offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   22:{type:"COULISSES",titre:"Le club fête Noël",detail:"Va voir notre story du jour sur Instagram."},
@@ -171,7 +171,7 @@ if (jour === null){
 } else {
   $('num').textContent = jour === 0 ? 'TEST' : jour;
   const deja = lire(jour);
-  if (deja) reveler(deja.prenom, false);
+  if (deja) reveler(deja.prenom, false, deja.adh);
 }
 
 $('f').addEventListener('submit', async e => {
@@ -191,8 +191,8 @@ $('f').addEventListener('submit', async e => {
   if (msg) return;
   $('go').disabled = true; $('go').textContent = 'OUVERTURE…';
   await envoyer(v);
-  garder(jour, {prenom: v.prenom});
-  reveler(v.prenom, true);
+  garder(jour, {prenom: v.prenom, adh: v.adh});
+  reveler(v.prenom, true, v.adh);
 });
 
 async function envoyer(v){
@@ -200,12 +200,14 @@ async function envoyer(v){
   const d = new URLSearchParams();
   d.append(GOOGLE_FORM.prenom, v.prenom); d.append(GOOGLE_FORM.nom, v.nom);
   d.append(GOOGLE_FORM.tel, v.tel); d.append(GOOGLE_FORM.email, v.email);
-  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour+(/CADEAU/.test((CASES[jour]||{}).type||'') ? ' · '+CASES[jour].titre : ''));
+  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour+(/CADEAU/.test((CASES[jour]||{}).type||'') ? ' · '+caseDe(jour, v.adh).titre : ''));
   try { await fetch(GOOGLE_FORM.url, {method:'POST', mode:'no-cors', body:d}); } catch(e){}
 }
 
-function reveler(prenom, anim){
-  const c = CASES[jour];
+// Une case peut changer selon la réponse « Déjà adhérent ? » (champ adh : {Oui:{…}, Non:{…}}).
+const caseDe = (j, adh) => { const c = CASES[j] || {}; return c.adh && c.adh[adh] ? {...c, ...c.adh[adh]} : c; };
+function reveler(prenom, anim, adh){
+  const c = caseDe(jour, adh);
   $('formu').hidden = true; $('revel').style.display = 'block'; window.scrollTo(0,0);
   $('rNum').textContent = jour === 0 ? '?' : jour; $('rType').textContent = c.type;
   $('rCadeau').textContent = c.titre; $('rDetail').textContent = c.detail;
