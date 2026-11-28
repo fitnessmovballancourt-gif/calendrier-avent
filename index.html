@@ -29,6 +29,7 @@ input:focus{border-color:var(--bleu)}
 .radios{display:flex;gap:10px}
 .radios label{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:2px solid rgba(127,216,255,.5);cursor:pointer;font-size:15px}
 .radios input{accent-color:var(--bleu)}
+#qBox{margin-top:4px}#qOpts{flex-wrap:wrap}#qOpts label{flex:1 1 40%}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:13px;line-height:1.4;margin-top:16px;color:#d8f2ff}
 .check input{margin-top:3px;width:20px;height:20px;flex:none;accent-color:var(--bleu)}
 button{width:100%;margin-top:20px;font:16px 'Archivo Black';letter-spacing:.02em;padding:16px;border:0;border-radius:14px;background:var(--bleu);color:var(--navy);cursor:pointer;box-shadow:0 0 24px rgba(95,203,255,.5)}
@@ -80,6 +81,7 @@ button:disabled{opacity:.5}
         <label><input type="radio" name="adh" value="Oui"> Oui</label>
         <label><input type="radio" name="adh" value="Non"> Non</label>
       </div>
+      <div id="qBox" hidden><label id="qTxt"></label><div class="radios" id="qOpts"></div></div>
       <label class="check"><input id="rgpd" type="checkbox">J'accepte que Fitnessmov' Aqua Ballancourt utilise ces informations pour me remettre mon cadeau et me recontacter au sujet de ses offres.</label>
       <div class="err" id="err"></div>
       <button id="go" type="submit">OUVRIR MA CASE</button>
@@ -117,16 +119,16 @@ const CASES = {
   3:{type:"CADEAU",titre:"Barres : 1 achetée = 1 offerte",detail:"À l'espace nutrition, aujourd'hui seulement."},
   4:{type:"CADEAU",titre:"1 cours Aqua offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   5:{type:"CADEAU",titre:"Ramène 1 ami aujourd'hui",detail:"Il s'entraîne avec toi, c'est offert."},
-  6:{type:"SONDAGE",titre:"Ton cours préféré ?",detail:"Réponds en story sur @fitnessmovaqua_ballancourt."},
+  6:{type:"SONDAGE",titre:"Merci pour ta réponse !",detail:"Les résultats du sondage arrivent en story sur @fitnessmovaqua_ballancourt.",q:{texte:"Ton cours préféré ?",choix:["Aqua","Fitness","Workout","Combat"],etiq:"Sondage"}},
   7:{type:"CADEAU",titre:"1 séance fitness offerte",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   8:{type:"COULISSES",titre:"Une journée au club",detail:"Va voir notre story du jour sur Instagram."},
   9:{type:"CADEAU",titre:"Réduction boutique",detail:"Sur toute la boutique, hors Iso ASL. Valable aujourd'hui seulement, en boutique au club.",adh:{Oui:{titre:"-30 % à la boutique",detail:"Pour toi, adhérent : sur toute la boutique, hors Iso ASL. Valable aujourd'hui seulement, en boutique au club. Montre cet écran à l'accueil."},Non:{titre:"-20 % à la boutique",detail:"Sur toute la boutique, hors Iso ASL. Valable aujourd'hui seulement, en boutique au club. Montre cet écran à l'accueil."}}},
   10:{type:"CADEAU",titre:"1 cours co offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
-  11:{type:"QUIZ",titre:"Vrai ou faux ?",detail:"Le quiz du jour t'attend en story sur Instagram."},
+  11:{type:"QUIZ",titre:"C'est faux !",detail:"En hiver aussi, on transpire pendant le sport : pense à bien boire.",q:{texte:"« En hiver, on a moins besoin de boire pendant le sport. » Vrai ou faux ?",choix:["Vrai","Faux"],etiq:"Quiz"}},
   12:{type:"CADEAU",titre:"Shaker offert",detail:"À récupérer à l'accueil, dans la limite des stocks."},
   13:{type:"CONSEIL",titre:"Bien s'échauffer l'hiver",detail:"5 minutes d'échauffement en plus quand il fait froid."},
   14:{type:"CADEAU",titre:"1 cours Workout offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
-  15:{type:"DÉFI",titre:"Le défi de Noël",detail:"Combien de cours avant le 24 ? Relève le défi !"},
+  15:{type:"DÉFI",titre:"Défi accepté !",detail:"Relève ton défi avant le 24 et montre-nous en story sur @fitnessmovaqua_ballancourt.",q:{texte:"Le défi de Noël : combien de cours avant le 24 ?",choix:["3 cours","5 cours","10 et plus"],etiq:"Défi"}},
   16:{type:"CADEAU",titre:"1 cours Combat offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
   17:{type:"CADEAU",titre:"Ramène 1 ami pendant 1 semaine",detail:"Il s'entraîne avec toi, c'est offert."},
   18:{type:"CADEAU",titre:"1 cours RPM offert",detail:"Pour toi, ou pour un ami si tu as déjà cette activité. Montre cet écran à l'accueil."},
@@ -170,6 +172,9 @@ if (jour === null){
     : "Le calendrier ouvre le 1er décembre. Reviens ce jour-là pour ouvrir la case n°1 !";
 } else {
   $('num').textContent = jour === 0 ? 'TEST' : jour;
+  const q = (CASES[jour]||{}).q;
+  if (q) { $('qBox').hidden = false; $('qTxt').textContent = q.texte;
+    for (const c of q.choix){ const l = document.createElement('label'), i = document.createElement('input'); i.type='radio'; i.name='rep'; i.value=c; l.append(i, ' '+c); $('qOpts').append(l); } }
   const deja = lire(jour);
   if (deja) reveler(deja.prenom, false, deja.adh);
   else {
@@ -188,20 +193,22 @@ $('f').addEventListener('submit', async e => {
   const v = {
     prenom: $('prenom').value.trim(), nom: $('nom').value.trim(),
     tel: $('tel').value.trim(), email: $('email').value.trim(),
-    adh: (document.querySelector('input[name=adh]:checked')||{}).value || ''
+    adh: (document.querySelector('input[name=adh]:checked')||{}).value || '',
+    rep: (document.querySelector('input[name=rep]:checked')||{}).value || ''
   };
   let msg = '';
   if (!v.prenom || !v.nom) msg = 'Indique ton prénom et ton nom.';
   else if (v.tel.replace(/\D/g,'').length < 10) msg = 'Indique un numéro de téléphone valide.';
   else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) msg = 'Indique un email valide.';
   else if (!v.adh) msg = 'Dis-nous si tu es déjà adhérent.';
+  else if ((CASES[jour]||{}).q && !v.rep) msg = 'Choisis ta réponse à la question du jour.';
   else if (!$('rgpd').checked) msg = 'Coche la case pour accepter.';
   $('err').textContent = msg;
   if (msg) return;
   $('go').disabled = true; $('go').textContent = 'OUVERTURE…';
   await envoyer(v);
   garder(jour, {prenom: v.prenom, adh: v.adh});
-  try{ localStorage.setItem('avent2026_infos', JSON.stringify(v)) }catch(e){}
+  try{ const {rep, ...infos} = v; localStorage.setItem('avent2026_infos', JSON.stringify(infos)) }catch(e){}
   reveler(v.prenom, true, v.adh);
 });
 
@@ -210,7 +217,7 @@ async function envoyer(v){
   const d = new URLSearchParams();
   d.append(GOOGLE_FORM.prenom, v.prenom); d.append(GOOGLE_FORM.nom, v.nom);
   d.append(GOOGLE_FORM.tel, v.tel); d.append(GOOGLE_FORM.email, v.email);
-  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour+(/CADEAU/.test((CASES[jour]||{}).type||'') ? ' · '+caseDe(jour, v.adh).titre : ''));
+  d.append(GOOGLE_FORM.adherent, v.adh); d.append(GOOGLE_FORM.jour, jour === 0 ? 'TEST (essai)' : 'Case '+jour+(/CADEAU/.test((CASES[jour]||{}).type||'') ? ' · '+caseDe(jour, v.adh).titre : '')+((CASES[jour]||{}).q ? ' · '+CASES[jour].q.etiq+' : '+v.rep : ''));
   try { await fetch(GOOGLE_FORM.url, {method:'POST', mode:'no-cors', body:d}); } catch(e){}
 }
 
