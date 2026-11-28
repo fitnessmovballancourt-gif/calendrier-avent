@@ -215,7 +215,7 @@ async function envoyer(v){
 }
 
 // Une case peut changer selon la réponse « Déjà adhérent ? » (champ adh : {Oui:{…}, Non:{…}}).
-const caseDe = (j, adh) => { const c = CASES[j] || {}; return c.adh && c.adh[adh] ? {...c, ...c.adh[adh]} : c; };
+function caseDe(j, adh){ const c = CASES[j] || {}; return c.adh && c.adh[adh] ? {...c, ...c.adh[adh]} : c; }
 function reveler(prenom, anim, adh){
   const c = caseDe(jour, adh);
   $('formu').hidden = true; $('revel').style.display = 'block'; window.scrollTo(0,0);
