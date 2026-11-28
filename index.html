@@ -172,6 +172,15 @@ if (jour === null){
   $('num').textContent = jour === 0 ? 'TEST' : jour;
   const deja = lire(jour);
   if (deja) reveler(deja.prenom, false, deja.adh);
+  else {
+    // Déjà venu un autre jour sur ce téléphone : infos déjà remplies, un clic suffit.
+    let i = null; try{ i = JSON.parse(localStorage.getItem('avent2026_infos')) }catch(e){}
+    if (i && i.prenom) {
+      for (const k of ['prenom','nom','tel','email']) $(k).value = i[k] || '';
+      const r = document.querySelector('input[name=adh][value="'+i.adh+'"]'); if (r) r.checked = true;
+      $('rgpd').checked = true;
+    }
+  }
 }
 
 $('f').addEventListener('submit', async e => {
@@ -192,6 +201,7 @@ $('f').addEventListener('submit', async e => {
   $('go').disabled = true; $('go').textContent = 'OUVERTURE…';
   await envoyer(v);
   garder(jour, {prenom: v.prenom, adh: v.adh});
+  try{ localStorage.setItem('avent2026_infos', JSON.stringify(v)) }catch(e){}
   reveler(v.prenom, true, v.adh);
 });
 
