@@ -4,5 +4,11 @@
 body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0b3f5a 0%,#04142a 75%)}
 img{height:100vh;width:auto;max-width:100vw;object-fit:contain;display:block}</style></head>
 <body><img src="affiche-tele.jpg" alt="Calendrier de l'avent - 24 jours, 24 surprises">
-<script>document.body.onclick=function(){var d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d)};</script>
+<button id=cast style="position:fixed;bottom:2vh;right:2vw;font:700 18px sans-serif;padding:12px 18px;border:0;border-radius:10px;background:#5FCBFF;color:#04142a;cursor:pointer;display:none">📺 Envoyer sur la télé</button>
+<script>
+var req=window.PresentationRequest?new PresentationRequest([location.href.split('?')[0]+'?tv=1']):null,b=document.getElementById('cast');
+if(req&&!/tv=1/.test(location.search)){b.style.display='block';document.body.style.cursor='auto';
+b.onclick=function(e){e.stopPropagation();req.start().then(function(){b.textContent='✅ Envoyé sur la télé'}).catch(function(err){b.textContent='Aucune télé trouvée ('+err.name+')'})};
+req.getAvailability().then(function(a){window.__tv=a.value;a.onchange=function(){window.__tv=a.value}}).catch(function(e){window.__tv='err '+e.name});}
+document.body.onclick=function(){var d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d)};</script>
 </body></html>
